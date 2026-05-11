@@ -1,0 +1,93 @@
+import pandas as pd
+import numpy as np
+
+# ML Models
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.naive_bayes import GaussianNB, MultinomialNB
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+
+import matplotlib.pyplot as plt
+
+# -------------------------------
+# 1. Load Dataset
+# -------------------------------
+data = pd.read_csv("titanic.csv")
+
+# -------------------------------
+# 2. Data Preprocessing
+# -------------------------------
+
+# Fill missing values
+data['Age'] = data['Age'].fillna(data['Age'].mean())
+data['Embarked'] = data['Embarked'].fillna(data['Embarked'].mode()[0])
+
+# Drop unnecessary column
+if 'Cabin' in data.columns:
+    data.drop(['Cabin'], axis=1, inplace=True)
+
+# Convert categorical to numeric
+cat_cols = data.select_dtypes(include=['object']).columns
+for col in cat_cols:
+    data[col] = pd.factorize(data[col])[0]
+
+# -------------------------------
+# 3. Split into X and y
+# -------------------------------
+X = data.drop('Survived', axis=1)
+y = data['Survived']
+
+# -------------------------------
+# 4. Train-Test Split
+# -------------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# -------------------------------
+# 5. Apply Multiple Classifiers
+# -------------------------------
+
+models = {
+    "Logistic Regression": LogisticRegression(max_iter=200),
+    "Random Forest": RandomForestClassifier(),
+    "Gaussian NB": GaussianNB(),
+    "Decision Tree": DecisionTreeClassifier(),
+    "KNN": KNeighborsClassifier()
+}
+
+accuracies = {}
+
+for name, model in models.items():
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    acc = accuracy_score(y_test, y_pred)
+    accuracies[name] = acc
+    print(f"{name} Accuracy: {acc:.4f}")
+
+# -------------------------------
+# 6. Plot Line Graph
+# -------------------------------
+plt.figure()
+plt.plot(list(accuracies.keys()), list(accuracies.values()), marker='o')
+plt.title("Classifier Accuracy Comparison (Line Graph)")
+plt.xlabel("Models")
+plt.ylabel("Accuracy")
+plt.xticks(rotation=30)
+plt.grid()
+plt.show()
+
+# -------------------------------
+# 7. Plot Bar Graph
+# -------------------------------
+plt.figure()
+plt.bar(accuracies.keys(), accuracies.values())
+plt.title("Classifier Accuracy Comparison (Bar Graph)")
+plt.xlabel("Models")
+plt.ylabel("Accuracy")
+plt.xticks(rotation=30)
+plt.show()

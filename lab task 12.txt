@@ -1,0 +1,92 @@
+import pickle
+
+# Save trained model (choose best one, e.g., Random Forest)
+model = RandomForestClassifier()
+model.fit(X_train, y_train)
+
+pickle.dump(model, open("model.pkl", "wb"))
+
+from flask import Flask, render_template, request
+import pickle
+import numpy as np
+
+app = Flask(__name__)
+
+# Load model
+model = pickle.load(open("model.pkl", "rb"))
+
+@app.route('/')
+def home():
+    return render_template("index.html")
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    try:
+        # Get values from form
+        features = [float(x) for x in request.form.values()]
+        final_features = np.array([features])
+
+        prediction = model.predict(final_features)
+
+        output = "Survived" if prediction[0] == 1 else "Not Survived"
+
+        return render_template('index.html', prediction_text=f"Result: {output}")
+    
+    except:
+        return render_template('index.html', prediction_text="Error in input")
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+    <!DOCTYPE html>
+<html>
+<head>
+    <title>ML Model Prediction</title>
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #f4f4f4;
+            text-align: center;
+        }
+        form {
+            background: white;
+            padding: 20px;
+            margin: 50px auto;
+            width: 300px;
+            border-radius: 10px;
+        }
+        input {
+            margin: 5px;
+            padding: 8px;
+            width: 90%;
+        }
+        button {
+            padding: 10px;
+            background: green;
+            color: white;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2> Titanic Survival Prediction </h2>
+
+<form action="/predict" method="post">
+
+    <input type="text" name="Pclass" placeholder="Pclass"><br>
+    <input type="text" name="Sex" placeholder="Sex (0/1)"><br>
+    <input type="text" name="Age" placeholder="Age"><br>
+    <input type="text" name="SibSp" placeholder="Siblings"><br>
+    <input type="text" name="Parch" placeholder="Parents"><br>
+    <input type="text" name="Fare" placeholder="Fare"><br>
+
+    <button type="submit">Predict</button>
+
+</form>
+
+<h3>{{ prediction_text }}</h3>
+
+</body>
+</html>
